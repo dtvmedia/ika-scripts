@@ -2,7 +2,7 @@
 // @name           Ikariam Companion
 // @name:de        Ikariam Companion
 // @namespace      https://github.com/dtvmedia/ika-scripts
-// @version        0.16.1
+// @version        0.19.0
 // @description    Quality-of-life add-on for Ikariam: city bar with resources, island and world map info, combat history, resource helper, data export for AI assistants and a touch-friendly mobile view.
 // @description:de Komfort für Ikariam: Städteleiste mit Rohstoffen, Infos auf Insel und Weltkarte, Kampfhistorie, Rohstoff-Helfer, Datenexport für KI-Assistenten und eine Handy-Ansicht für Touch-Geräte.
 // @author         Domi95, Blackbird
@@ -36,7 +36,7 @@
         helper: ['Handel', 'Rohstoff-Helfer', 'Fehlende Baukosten und Wein aus anderen Städten holen – Transport bzw. Handelsroute wird vorausgefüllt geöffnet'],
         intel: ['Daten', 'Daten sammeln & KI-Export', 'Merkt sich Gebäude, Inseln und geöffnete Spielfenster; Export-Knopf ⧉ in der Städteleiste'],
         mobile: ['Handy', 'Handy-Ansicht', 'Eigene Oberfläche auf Touch-Handys: Kopfzeile mit Rohstoffen, Navigation unten, Gebäudeliste, Fenster bildschirmfüllend'],
-        reports: ['Berichte', 'Letzte Kämpfe im Stadt-Popup', 'Kampfberichte merken und bei der Zielstadt anzeigen'],
+        reports: ['Berichte', 'Kampfberichte', 'Letzte Kämpfe im Stadt-Popup; Kampfbericht mit allen Runden exportieren oder an ika-tools senden'],
     };
 
     // Farben der Allianz-Badges
@@ -856,6 +856,26 @@ form.ike-route-hit { outline: 3px solid #e0a93a; outline-offset: 2px; background
 .ike-chip { padding: 2px 8px; border-radius: 9px; color: #fff; font-weight: bold; font-size: 11px; }
 .ike-chip.neutral { background: rgba(140, 90, 30, .16); color: #542c0f; border: 1px solid rgba(140, 90, 30, .45); }
 .ike-hint { margin-top: 4px; font-size: 11px; color: #8a6a45; }
+.ike-hint a, .ike-ikt-body a { color: #7a3d0a; text-decoration: underline; }
+.ike-ikt-card { margin: 12px 0 4px; padding: 12px; background: #f3e3bb; border: 1px solid #dcc08a; border-radius: 6px; }
+.ike-ikt-head { display: flex; align-items: center; gap: 10px; }
+.ike-ikt-head b { display: block; font-size: 13px; }
+.ike-ikt-head small { display: block; margin-top: 2px; color: #8a6a45; }
+.ike-ikt-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #b9a382; box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); }
+.ike-ikt-card.on .ike-ikt-dot { background: #4f9a2a; box-shadow: 0 0 6px rgba(79,154,42,.7); }
+.ike-ikt-actions { margin-top: 10px; }
+.ike-ikt-result { width: 420px; }
+.ike-ikt-body { padding: 10px 16px 6px; }
+.ike-ikt-body p { margin: 0 0 8px; }
+.ike-ikt-link { margin: 6px 0 8px; padding: 6px 8px; background: #fffaf0; border: 1px solid #dcc08a; border-radius: 4px; word-break: break-all; }
+.ike-menu { position: absolute; z-index: 100001; width: 260px; padding: 4px; background: #fbf3dc; border: 1px solid #b98b45;
+    border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.4); font: 12px Arial, Helvetica, sans-serif; color: #542c0f; text-align: left; }
+.ike-menu-item { padding: 7px 9px; border-radius: 4px; cursor: pointer; }
+.ike-menu-item:hover { background: #f0dcae; }
+.ike-menu-item b { display: block; }
+.ike-menu-item small { display: block; margin-top: 2px; font-size: 11px; color: #8a6a45; }
+.ike-menu-item.disabled b { color: #a8957a; }
+.ike-menu-item.disabled { cursor: pointer; }
 .ike-modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px;
     background: #f3e3bb; border-top: 1px solid #dcc08a; }
 .ike-btn { padding: 5px 12px; border: 1px solid #9a6b2a; border-radius: 4px; background: #f6e7c1; color: #542c0f;
@@ -872,7 +892,7 @@ form.ike-route-hit { outline: 3px solid #e0a93a; outline-offset: 2px; background
     // Einstellungsdialog
     // ------------------------------------------------------------------
 
-    function openSettings() {
+    function openSettings(startTab) {
         $('.ike-modal-backdrop').remove();
         Tip.hide();
 
@@ -884,6 +904,7 @@ form.ike-route-hit { outline: 3px solid #e0a93a; outline-offset: 2px; background
       <div class="ike-tab active" data-tab="features">Funktionen</div>
       <div class="ike-tab" data-tab="trade">Handel &amp; Wein</div>
       <div class="ike-tab" data-tab="alliances">Allianzen</div>
+      <div class="ike-tab" data-tab="ikatools">ika-tools</div>
     </div>
     <div class="ike-modal-body">
       <div class="ike-pane active" data-pane="features"></div>
@@ -904,6 +925,7 @@ form.ike-route-hit { outline: 3px solid #e0a93a; outline-offset: 2px; background
         <input type="text" class="ike-input ike-enemies" placeholder="z. B. EVIL, BAD">
         <div class="ike-hint">Allianzkürzel durch Komma getrennt, Groß-/Kleinschreibung egal. Deine eigene Allianz wird automatisch erkannt.</div>
       </div>
+      <div class="ike-pane" data-pane="ikatools"></div>
     </div>
     <div class="ike-modal-actions">
       <button class="ike-btn ike-cancel">Abbrechen</button>
@@ -920,6 +942,8 @@ form.ike-route-hit { outline: 3px solid #e0a93a; outline-offset: 2px; background
             $(this).addClass('active');
             modal.find('.ike-pane[data-pane="' + tab + '"]').addClass('active');
         });
+        IkaTools.settingsPane(modal.find('[data-pane="ikatools"]'));
+        if (typeof startTab === 'string') modal.find('.ike-tab[data-tab="' + startTab + '"]').trigger('click');
 
         // Funktionen, nach Gruppen
         const features = modal.find('[data-pane="features"]');
@@ -1837,10 +1861,6 @@ form.ike-route-hit { outline: 3px solid #e0a93a; outline-offset: 2px; background
 
     // ------------------------------------------------------------------
     // Handy-Ansicht: eigene Oberfläche über dem Spiel (nur auf Touch-Geräten)
-    // ------------------------------------------------------------------
-
-    // ------------------------------------------------------------------
-    // Testaufnahmen: Spielansichten als Kopie an den lokalen Server (für den Handy-Test)
     // ------------------------------------------------------------------
 
     function copyText(text, area) {
@@ -3307,6 +3327,665 @@ form.ike-route-hit { outline: 3px solid #e0a93a; outline-offset: 2px; background
     };
 
     // ------------------------------------------------------------------
+    // Kampfbericht als JSON: Zusammenfassung und alle Runden der Detailansicht
+    // ------------------------------------------------------------------
+
+    const CombatExport = {
+        busy: false,
+        RES: { Gold: 'gold', Baumaterial: 'wood', Holz: 'wood', Wein: 'wine', Marmor: 'marble', Kristallglas: 'crystal', Schwefel: 'sulfur' },
+
+        // Knöpfe in Zusammenfassung und Detailansicht einsetzen
+        inject() {
+            // Knopf in den Absatz des Kampfberichtskonverters, damit das Layout des Spiels (zwei Knöpfe) bleibt
+            $('#troopsReport, .round_nav').each((i, el) => {
+                const view = $(el).is('.round_nav') ? $(el).parent() : $(el);
+                if (view.find('.ike-cx').length) return;
+                const id = this.idFrom(view.find('a[href*="detailedCombatId="], a[href*="militaryReportExport"]').attr('href'));
+                const conv = view.find('a[href*="militaryReportExport"]').first();
+                if (!id || !conv.length) return;
+                conv.after(this.button(id));
+            });
+        },
+
+        button(id) {
+            const a = $('<a class="button ike-cx" href="#" style="margin-left: 6px;">Exportieren ▾</a>');
+            a.on('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!this.busy) this.menu(id, a);
+                return false;
+            });
+            return a;
+        },
+
+        idFrom(href) {
+            const m = String(href || '').match(/(?:detailedCombatId|combatId)=(\d+)/);
+            return m ? parseInt(m[1], 10) : null;
+        },
+
+        num(s) {
+            const m = String(s || '').replace(/\./g, '').match(/-?\d+/);
+            return m ? parseInt(m[0], 10) : null;
+        },
+
+        // "10.12.2026 9:22:13" → ISO mit Zeitzone des Browsers
+        date(s) {
+            const m = String(s || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+            if (!m) return null;
+            const d = new Date(+m[3], m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0));
+            const off = -d.getTimezoneOffset();
+            const pad = (n) => String(Math.abs(n)).padStart(2, '0');
+            return m[3] + '-' + pad(m[2]) + '-' + pad(m[1]) + 'T' + pad(m[4]) + ':' + m[5] + ':' + (m[6] || '00')
+                + (off >= 0 ? '+' : '-') + pad(Math.trunc(off / 60)) + ':' + pad(off % 60);
+        },
+
+        unitId(el) {
+            const m = String($(el).attr('class') || '').match(/(?:^|\s)s(\d+)(?:\s|$)/);
+            return m ? parseInt(m[1], 10) : null;
+        },
+
+        text(el) {
+            return $(el).clone().find('script, .tooltip').remove().end().text().replace(/\s+/g, ' ').trim();
+        },
+
+        // "Blackbird[A T]" → { name, alliance }
+        player(s) {
+            const m = String(s).trim().match(/^(.*?)\s*\[([^\]]*)\]$/);
+            return m ? { name: m[1], alliance: m[2] } : { name: String(s).trim(), alliance: null };
+        },
+
+        // „X aus Y“-Zeile der Zusammenfassung
+        party(el, units) {
+            const span = $(el).find('span').first();
+            const link = span.find('a').attr('href') || '';
+            const raw = this.text(span);
+            const m = raw.match(/^(.*) aus (.*)$/);
+            const names = (m ? m[1] : raw).split(/\s*,\s*/).filter(Boolean);
+            return {
+                players: names.map((n) => this.player(n)),
+                city: m ? m[2] : null,
+                cityId: this.num((link.match(/cityId=(\d+)/) || [])[1]),
+            };
+        },
+
+        parseSummary(root, units) {
+            const out = { armies: [] };
+            const h = root.find('h3.header').first();
+            out.title = this.text(h.clone().find('.date').remove().end());
+            out.time = this.date(h.find('.date').text());
+            out.attacker = this.party(root.find('.attacker').first());
+            out.defender = this.party(root.find('.defender').first());
+            out.lastRound = this.num(root.find('h5').first().text());
+
+            // Kopfzeilen mit Einheiten, danach je Spieler Anzahl und Verluste
+            let header = [];
+            root.find('table.militaryList tr').each((i, tr) => {
+                const row = $(tr);
+                const armies = row.find('td .army');
+                if (armies.length) {
+                    header = armies.toArray().map((a) => {
+                        const id = this.unitId(a);
+                        const name = this.text($(a).find('.tooltip'));
+                        if (id && name) units[id] = name;
+                        return id;
+                    });
+                    return;
+                }
+                const first = row.find('td.firstCol');
+                if (!first.length) return;
+                const side = first.hasClass('attackerLine') ? 'attacker' : first.hasClass('defenderLine') ? 'defender' : null;
+                let army = out.armies.find((a) => a.side === side && a.player === this.text(first));
+                if (!army) {
+                    army = { side, player: this.text(first), units: [] };
+                    out.armies.push(army);
+                }
+                const cells = first.nextAll('td').toArray();
+                let col = 0;
+                for (let k = 0; k < cells.length && col < header.length; k++) {
+                    const c = $(cells[k]);
+                    if (c.hasClass('numbers')) {
+                        const lost = Math.abs(this.num($(cells[k + 1]).text()) || 0);
+                        const count = this.num(c.text());
+                        if (header[col]) army.units.push({ unitId: header[col], count, lost, before: count + lost });
+                        k++;
+                    }
+                    col++;
+                }
+            });
+
+            const res = root.find('.result').first();
+            out.winners = this.text(res.find('.winners')).replace(/^[^:]*:\s*/, '').split(/\s*,\s*/).filter(Boolean);
+            out.losers = this.text(res.find('.losers')).replace(/^[^:]*:\s*/, '').split(/\s*,\s*/).filter(Boolean);
+            out.loot = {};
+            res.find('ul.resources li').each((i, li) => {
+                const label = $(li).find('img').attr('title') || $(li).find('img').attr('alt') || 'res' + i;
+                out.loot[this.RES[label] || label] = this.num($(li).text());
+            });
+            out.messages = res.children('div').not('.headline').toArray()
+                .map((d) => this.text($(d).clone().find('ul').remove().end())).filter(Boolean);
+            return out;
+        },
+
+        // registerMouseOver("11_21_1", "<h2>…</h2><p>…</p>") aus den Scripts der Rundenansicht
+        tooltips(root) {
+            const map = {};
+            const src = root.find('script').toArray().map((s) => s.textContent).join('\n');
+            const re = /registerMouseOver\(\s*"([^"]+)"\s*,\s*"((?:[^"\\]|\\.)*)"/g;
+            let m;
+            while ((m = re.exec(src))) {
+                let html = m[2];
+                try { html = JSON.parse('"' + html + '"'); } catch (e) { /* roh lassen */ }
+                const box = $('<div>').html(html);
+                const info = { title: this.text(box.find('h2')), lines: {} };
+                box.find('p').each((i, p) => {
+                    const t = this.text(p);
+                    const kv = t.match(/^([^:]+):\s*(.*)$/);
+                    if (kv) info.lines[kv[1].trim()] = kv[2].trim();
+                    else if (t) (info.notes = info.notes || []).push(t);
+                });
+                map[m[1]] = info;
+            }
+            return map;
+        },
+
+        slot(el, tips, units) {
+            const s = $(el);
+            const id = (s.attr('id') || '').replace(/^slot/, '');
+            const unitId = this.unitId(s);
+            const nums = this.text(s.find('.number')).match(/(\d+)\s*\(-?(\d+)\)/) || [];
+            const tip = tips[id] || { lines: {} };
+            const t = (tip.title || '').match(/^(.*?)\s*\((.*)\)$/);
+            if (t && unitId) units[unitId] = t[1];
+            const pct = (k) => (tip.lines[k] != null ? this.num(tip.lines[k]) : null);
+            const out = {
+                unitId,
+                owner: t ? t[2] : null,
+                count: this.num(nums[1]),
+                lost: this.num(nums[2]) || 0,
+                hp: pct('Hitpoints') ?? pct('Trefferpunkte'),
+            };
+            if (s.find('.ammo').length || tip.lines.Munition) out.ammo = pct('Munition');
+            Object.entries(tip.lines).forEach(([k, v]) => {
+                if (!/^(Hitpoints|Trefferpunkte|Munition|Verluste)$/.test(k)) (out.extra = out.extra || {})[k] = v;
+            });
+            return out;
+        },
+
+        side(view, field, reserve, tips, units) {
+            const out = { field: {}, reserve: [], players: [] };
+            view.find(field + ' .location').each((i, loc) => {
+                const line = String(loc.className).split(/\s+/).filter((c) => c && !/^(location|small|big)$/.test(c))[0] || 'line' + i;
+                const slots = $(loc).children('.slot');
+                const list = [];
+                slots.each((pos, el) => {
+                    if (!$(el).hasClass('empty')) list.push({ pos, ...this.slot(el, tips, units) });
+                });
+                out.field[line] = { slots: slots.length, units: list };
+            });
+            view.find(reserve + ' .units').find('*').filter((i, el) => this.unitId(el)).each((i, el) => {
+                const u = $(el);
+                const nums = this.text(u.find('.number, .amount').first().length ? u.find('.number, .amount').first() : u).match(/\d[\d.]*/g) || [];
+                out.reserve.push({ unitId: this.unitId(el), count: this.num(nums[0]) });
+            });
+            return out;
+        },
+
+        parseRound(view, units) {
+            const tips = this.tooltips(view);
+            const head = view.find('.round_nav .headline_big').first();
+            const rn = this.text(head).match(/(\d+)\s*\/\s*(\d+)/) || [];
+            const out = {
+                round: this.num(rn[1]),
+                of: this.num(rn[2]),
+                time: this.date(this.text(head.closest('td'))),
+                battlefield: (String(view.find('#battlefield').attr('class') || '').match(/battlefield_(\S+)/) || [])[1] || null,
+                attacker: this.side(view, '#fieldAttacker', '#resAttacker', tips, units),
+                defender: this.side(view, '#fieldDefender', '#resDefender', tips, units),
+            };
+            view.find('table.container_morale').each((i, t) => {
+                const tbl = $(t);
+                const side = tbl.find('th.atter').length ? 'attacker' : tbl.find('th.deffer').length ? 'defender' : null;
+                if (!side) return;
+                out[side].players = tbl.find('tr').has('td.avatarName').toArray().map((tr) => {
+                    const r = $(tr);
+                    const size = this.text(r.find('.militarySize')).match(/(\d+)\s*\(-?(\d+)\)/) || [];
+                    const tipId = (r.find('.militaryMorale').attr('id') || '').replace(/^slot/, '');
+                    const tip = tips[tipId];
+                    return {
+                        ...this.player(this.text(r.find('.avatarName'))),
+                        units: this.num(size[1]),
+                        lost: this.num(size[2]) || 0,
+                        morale: this.num(r.find('.morale').text()),
+                        moraleNotes: tip ? (tip.notes || []).concat(Object.entries(tip.lines).map(([k, v]) => k + ': ' + v)) : [],
+                    };
+                });
+            });
+            out.events = view.find('.container_events').children('div').toArray().map((d) => {
+                const e = $(d);
+                return {
+                    time: this.date(e.find('.bold').first().text()),
+                    text: this.text(e.find('.description')),
+                    units: e.find('ul.unitlist li').toArray().map((li) => ({ unitId: this.unitId(li), count: this.num($(li).find('.amount').text()) })),
+                };
+            });
+            return out;
+        },
+
+        // ---- Ablauf: Ansichten nacheinander über das Spiel öffnen ----
+
+        sleep(ms) {
+            return new Promise((r) => setTimeout(r, ms));
+        },
+
+        // wartet auf ein neues Element (alte sind vorher markiert)
+        async open(url, selector, test) {
+            $(selector).attr('data-ike-old', '1');
+            W.ajaxHandlerCall(url);
+            const end = Date.now() + 20000;
+            while (Date.now() < end) {
+                await this.sleep(150);
+                const el = $(selector).not('[data-ike-old]').filter((i, e) => !test || test($(e))).first();
+                if (el.length) {
+                    await this.sleep(100);
+                    return el;
+                }
+            }
+            throw new Error('Zeitüberschreitung beim Laden von ' + url);
+        },
+
+        // Auswahl unter dem Knopf: anzeigen/kopieren oder an ika-tools senden
+        menu(id, btn) {
+            $('.ike-menu').remove();
+            const conn = IkaTools.get();
+            const menu = $(`
+<div class="ike-menu">
+  <div class="ike-menu-item ike-mx-copy"><b>Kopieren oder speichern</b><small>Bericht mit allen Runden als JSON anzeigen</small></div>
+  <div class="ike-menu-item ike-mx-ikt"><b>An ika-tools senden</b><small></small></div>
+</div>`);
+            const ikt = menu.find('.ike-mx-ikt');
+            if (conn.token) {
+                ikt.find('small').text('Verbunden als ' + (conn.user || '?') + ' · sichtbar: ' + IkaTools.VIS[IkaTools.visibility()]);
+            } else {
+                ikt.addClass('disabled').find('small').html('Nicht verbunden – <u>in den Einstellungen verbinden</u>');
+            }
+            const close = () => { menu.remove(); $(document).off('mousedown.ikemenu touchstart.ikemenu'); };
+            menu.find('.ike-mx-copy').on('click', () => { close(); this.run(id, btn, 'show'); });
+            ikt.on('click', () => {
+                close();
+                if (IkaTools.get().token) this.run(id, btn, 'ikatools');
+                else openSettings('ikatools');
+            });
+            const off = btn.offset();
+            menu.css({ left: Math.max(4, Math.min(off.left, $(window).width() - 270)), top: off.top + btn.outerHeight() + 4 }).appendTo('body');
+            setTimeout(() => $(document).on('mousedown.ikemenu touchstart.ikemenu', (e) => {
+                if (!$(e.target).closest('.ike-menu').length) close();
+            }), 0);
+        },
+
+        async run(id, btn, action) {
+            if (this.busy) return;
+            this.busy = true;
+            const label = btn.text();
+            const status = (t) => btn.text(t);
+            const units = {};
+            try {
+                const base = '?view=militaryAdvisorReportView&combatId=' + id + '&activeTab=combatReports';
+                status('Lese Zusammenfassung …');
+                const hasId = (e) => e.find('a[href*="detailedCombatId=' + id + '&"], a[href*="combatId=' + id + '"]').length > 0;
+                const sumView = await this.open(base, '#troopsReport', hasId);
+                const summary = this.parseSummary(sumView, units);
+                let detail = sumView.find('a[href*="militaryAdvisorDetailedReportView"]').attr('href')
+                    || '?view=militaryAdvisorDetailedReportView&combatRound=1&detailedCombatId=' + id + '&activeTab=combatReports';
+
+                const rounds = [];
+                for (let r = 1, total = 1; r <= total; r++) {
+                    status('Lese Runde ' + r + (total > 1 ? ' / ' + total : '') + ' …');
+                    await this.sleep(400);
+                    const url = detail.replace(/combatRound=\d*/, 'combatRound=' + r);
+                    const nav = await this.open(url, '.round_nav', (e) => new RegExp('(^|\\D)' + r + '\\s*/\\s*\\d+').test(e.find('.headline_big').text()));
+                    const round = this.parseRound(nav.parent(), units);
+                    rounds.push(round);
+                    total = round.of || r;
+                }
+
+                status('Zurück …');
+                await this.sleep(300);
+                await this.open(base, '#troopsReport', hasId).catch(() => null);
+
+                const data = {
+                    schema: 'ikariam-combat/1',
+                    exportedAt: new Date().toISOString(),
+                    server: location.hostname,
+                    world: location.hostname.split('.')[0],
+                    combatId: id,
+                    title: summary.title,
+                    time: summary.time,
+                    attacker: summary.attacker,
+                    defender: summary.defender,
+                    result: { winners: summary.winners, losers: summary.losers, loot: summary.loot, messages: summary.messages },
+                    rounds: rounds.length,
+                    final: summary.armies,
+                    units,
+                    roundDetails: rounds,
+                };
+                if (action === 'ikatools') {
+                    status('Sende an ika-tools …');
+                    await IkaTools.send(data);
+                } else {
+                    this.show(data);
+                }
+            } catch (e) {
+                // console.error ist auf der Spielseite teils überschrieben
+                try { W.console.log(LOG, e); } catch (x) { /* egal */ }
+                alert('Export fehlgeschlagen: ' + (e && e.message));
+            } finally {
+                this.busy = false;
+                status(label);
+            }
+        },
+
+        show(data) {
+            const text = JSON.stringify(data, null, 2);
+            const modal = $(`
+<div class="ike-modal-backdrop">
+  <div class="ike-modal" style="width: 760px;">
+    <h3>Kampfbericht exportieren</h3>
+    <div class="ike-modal-body ike-export-body">
+      <div class="ike-hint ike-export-info"></div>
+      <textarea class="ike-export-text" readonly spellcheck="false"></textarea>
+    </div>
+    <div class="ike-modal-actions">
+      <button class="ike-btn ike-export-file">Als Datei speichern</button>
+      <button class="ike-btn ike-cancel">Schließen</button>
+      <button class="ike-btn ike-primary ike-export-copy">In Zwischenablage kopieren</button>
+    </div>
+  </div>
+</div>`);
+            modal.find('.ike-export-info').text(data.title + ' · ' + data.rounds + ' Runden · ' + fmt2(text.length) + ' Zeichen');
+            modal.find('.ike-export-text').val(text);
+            const close = () => modal.remove();
+            modal.on('click', (e) => { if (e.target === modal[0]) close(); });
+            modal.find('.ike-cancel').on('click', close);
+            modal.find('.ike-export-copy').on('click', (e) => {
+                const btn = $(e.currentTarget);
+                copyText(text, modal.find('.ike-export-text')[0]).then(() => {
+                    btn.text('Kopiert ✓');
+                    setTimeout(() => btn.text('In Zwischenablage kopieren'), 2000);
+                });
+            });
+            modal.find('.ike-export-file').on('click', () => {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+                a.download = 'kampf-' + data.world + '-' + data.combatId + '.json';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+            });
+            $('body').append(modal);
+            // direkt kopieren; klappt das nicht (Klick zu lange her), bleibt der Knopf
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => modal.find('.ike-export-copy').text('Kopiert ✓'), () => null);
+            }
+        },
+    };
+
+    // ------------------------------------------------------------------
+    // ika-tools: Konto verbinden (Code bestätigen) und Kampfberichte hochladen
+    // ------------------------------------------------------------------
+
+    const IkaTools = {
+        BASE: 'https://www.ikatools.de',
+        KEY: 'ikeIkaTools',          // { token, user, visibility } – nur in diesem Browser
+        QUEUE: 'ikeIkaToolsQueue',   // bei Netzwerkfehler zurückgestellte Berichte
+        VIS: { alliance: 'Allianz', private: 'Nur ich', link: 'Jeder mit Link' },
+        connecting: null,
+
+        get() {
+            try { return JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) { return {}; }
+        },
+
+        set(v) {
+            localStorage.setItem(this.KEY, JSON.stringify(v));
+        },
+
+        visibility() {
+            const v = this.get().visibility;
+            return this.VIS[v] ? v : 'alliance';
+        },
+
+        async api(method, url, body, token) {
+            const headers = { Accept: 'application/json' };
+            if (body) headers['Content-Type'] = 'application/json';
+            if (token) headers.Authorization = 'Bearer ' + token;
+            const res = await fetch(/^https:/.test(url) ? url : this.BASE + url, {
+                method, headers, body: body ? JSON.stringify(body) : undefined, credentials: 'omit',
+            });
+            let data = null;
+            try { data = await res.json(); } catch (e) { /* leer */ }
+            return { status: res.status, data, retryAfter: parseInt(res.headers.get('Retry-After'), 10) || 0 };
+        },
+
+        sleep(ms) {
+            return new Promise((r) => setTimeout(r, ms));
+        },
+
+        // Geräte-Login: Code holen, Bestätigungsseite öffnen, auf den Token warten
+        async connect(status) {
+            // Tab sofort im Klick öffnen, sonst blockt der Browser das Popup
+            const tab = W.open('about:blank', '_blank');
+            let r;
+            try {
+                r = await this.api('POST', '/api/connect');
+            } catch (e) {
+                if (tab) tab.close();
+                throw new Error('ika-tools nicht erreichbar');
+            }
+            if (r.status !== 201 || !r.data || !r.data.url) {
+                if (tab) tab.close();
+                throw new Error((r.data && r.data.message) || 'Verbinden fehlgeschlagen (' + r.status + ')');
+            }
+            if (tab) {
+                tab.opener = null;
+                tab.location.href = r.data.url;
+                status('Bitte im neuen Tab bei ika-tools bestätigen …');
+            } else {
+                status('Popup blockiert – bitte diese Seite öffnen und bestätigen: ' + r.data.url);
+            }
+            const end = Date.now() + (r.data.expires_in || 600) * 1000;
+            this.connecting = true;
+            try {
+                while (Date.now() < end && this.connecting) {
+                    await this.sleep(2500);
+                    let p;
+                    try {
+                        p = await this.api('GET', r.data.poll);
+                    } catch (e) {
+                        continue;
+                    }
+                    if (p.status === 200 && p.data && p.data.token) {
+                        this.set({ ...this.get(), token: p.data.token, user: p.data.user || '' });
+                        return p.data.user;
+                    }
+                    if (p.status === 410) throw new Error('Code abgelaufen – bitte erneut verbinden');
+                    if (p.status === 429) await this.sleep((p.retryAfter || 5) * 1000);
+                }
+            } finally {
+                this.connecting = null;
+            }
+            throw new Error('Verbinden abgebrochen oder abgelaufen');
+        },
+
+        disconnect() {
+            const s = this.get();
+            delete s.token;
+            delete s.user;
+            this.set(s);
+        },
+
+        // → { status, data } ; Netzwerkfehler wirft
+        async upload(report, visibility) {
+            const s = this.get();
+            const q = s.token ? '?visibility=' + encodeURIComponent(visibility || this.visibility()) : '';
+            const r = await this.api('POST', '/api/reports' + q, report, s.token);
+            if (r.status === 401) this.disconnect();
+            return r;
+        },
+
+        queue() {
+            try { return JSON.parse(localStorage.getItem(this.QUEUE)) || []; } catch (e) { return []; }
+        },
+
+        enqueue(report, visibility) {
+            const q = this.queue().filter((x) => !(x.report.world === report.world && x.report.combatId === report.combatId));
+            q.push({ report, visibility });
+            localStorage.setItem(this.QUEUE, JSON.stringify(q.slice(-20)));
+        },
+
+        // zurückgestellte Berichte erneut senden (beim Laden des Spiels)
+        async flush() {
+            const q = this.queue();
+            if (!q.length) return;
+            const rest = [];
+            for (let i = 0; i < q.length; i++) {
+                try {
+                    const r = await this.upload(q[i].report, q[i].visibility);
+                    if (r.status === 429 || r.status >= 500) rest.push(q[i]);
+                } catch (e) {
+                    rest.push(...q.slice(i));
+                    break;
+                }
+                await this.sleep(1500);
+            }
+            localStorage.setItem(this.QUEUE, JSON.stringify(rest));
+        },
+
+        // Upload mit Ergebnisfenster
+        async send(report) {
+            const visibility = this.visibility();
+            if (JSON.stringify(report).length > 1000000) {
+                this.result('Bericht ist größer als 1 MB – ika-tools nimmt ihn nicht an.');
+                return;
+            }
+            let r;
+            try {
+                r = await this.upload(report, visibility);
+            } catch (err) {
+                this.enqueue(report, visibility);
+                this.result('ika-tools ist gerade nicht erreichbar. Der Bericht ist vorgemerkt und wird beim nächsten Laden des Spiels erneut gesendet.');
+                return;
+            }
+            if ((r.status === 200 || r.status === 201) && r.data && r.data.url) {
+                this.result(null, r);
+            } else if (r.status === 401) {
+                this.result('Die Verbindung zu ika-tools ist ungültig oder wurde getrennt. Bitte in den Einstellungen neu verbinden.', null, true);
+            } else if (r.status === 422) {
+                this.result('ika-tools hat den Bericht abgelehnt: ' + ((r.data && r.data.message) || 'Export ungültig'));
+            } else if (r.status === 429) {
+                this.result('Zu viele Uploads – bitte in ' + (r.retryAfter || 60) + ' Sekunden erneut versuchen.');
+            } else {
+                this.result('Fehler ' + r.status + ((r.data && r.data.message) ? ': ' + r.data.message : ''));
+            }
+        },
+
+        result(error, r, reconnect) {
+            $('.ike-modal-backdrop').remove();
+            const ok = !error;
+            const modal = $(`
+<div class="ike-modal-backdrop">
+  <div class="ike-modal ike-ikt-result">
+    <h3></h3>
+    <div class="ike-ikt-body"></div>
+    <div class="ike-modal-actions">
+      <button class="ike-btn ike-cancel">Schließen</button>
+    </div>
+  </div>
+</div>`);
+            const body = modal.find('.ike-ikt-body');
+            const actions = modal.find('.ike-modal-actions');
+            const close = () => modal.remove();
+            modal.on('click', (e) => { if (e.target === modal[0]) close(); });
+            modal.find('.ike-cancel').on('click', close);
+            if (ok) {
+                const url = r.data.url;
+                modal.find('h3').text(r.status === 201 ? 'An ika-tools gesendet ✓' : 'Bei ika-tools aktualisiert ✓');
+                body.append($('<p>').text(r.status === 201 ? 'Der Bericht ist jetzt bei ika-tools.' : 'Den Bericht gab es schon, die Daten wurden aktualisiert.'));
+                body.append($('<div class="ike-ikt-link">').append($('<a target="_blank" rel="noopener">').attr('href', url).text(url)));
+                body.append($('<p class="ike-hint">').text('Sichtbar für: ' + (this.VIS[r.data.visibility] || r.data.visibility)));
+                if (r.data.visibility === 'alliance') {
+                    body.append($('<p class="ike-hint">').html('„Allianz“ greift erst, wenn dein Spieler in ika-tools <a target="_blank" rel="noopener" href="' + this.BASE + '/account#players">verknüpft</a> ist.'));
+                }
+                const copy = $('<button class="ike-btn">Link kopieren</button>').on('click', () => copyText(url).then(() => copy.text('Kopiert ✓')));
+                const open = $('<button class="ike-btn ike-primary">Öffnen</button>').on('click', () => { W.open(url, '_blank', 'noopener'); close(); });
+                actions.prepend(copy).append(open);
+            } else {
+                modal.find('h3').text('ika-tools');
+                body.append($('<p>').text(error));
+                if (reconnect) {
+                    actions.append($('<button class="ike-btn ike-primary">Einstellungen</button>').on('click', () => openSettings('ikatools')));
+                }
+            }
+            $('body').append(modal);
+        },
+
+        // Reiter „ika-tools“ in den Einstellungen; Änderungen gelten sofort
+        settingsPane(pane) {
+            pane.html(`
+<div class="ike-ikt-card">
+  <div class="ike-ikt-head">
+    <span class="ike-ikt-dot"></span>
+    <div><b class="ike-ikt-title"></b><small class="ike-ikt-sub"></small></div>
+  </div>
+  <div class="ike-ikt-actions">
+    <button class="ike-btn ike-ikt-connect"></button>
+  </div>
+  <div class="ike-hint ike-ikt-msg"></div>
+</div>
+<div class="ike-group-title">Sichtbarkeit hochgeladener Berichte</div>
+<select class="ike-input ike-ikt-vis"></select>
+<div class="ike-hint">„Allianz“ greift erst, wenn du deinen Spieler auf der <a target="_blank" rel="noopener" href="${this.BASE}/account#players">ika-tools-Kontoseite</a> verknüpft hast.</div>
+<div class="ike-group-title">Was wird gesendet?</div>
+<div class="ike-hint">Nur Kampfberichte, die du selbst über „Exportieren → An ika-tools senden“ verschickst. Der Zugang wird nur in diesem Browser gespeichert; alle Verbindungen siehst und trennst du unter <a target="_blank" rel="noopener" href="${this.BASE}/account#plugin">ika-tools → Konto</a>.</div>`);
+            const vis = pane.find('.ike-ikt-vis');
+            Object.entries(this.VIS).forEach(([k, v]) => vis.append($('<option>').val(k).text(v)));
+            vis.val(this.visibility()).on('change', () => this.set({ ...this.get(), visibility: vis.val() }));
+            const msg = (t) => pane.find('.ike-ikt-msg').text(t || '');
+            const render = () => {
+                const st = this.get();
+                pane.find('.ike-ikt-card').toggleClass('on', !!st.token);
+                pane.find('.ike-ikt-title').text(st.token ? 'Verbunden als ' + (st.user || '?') : 'Nicht verbunden');
+                pane.find('.ike-ikt-sub').text(st.token ? 'Kampfberichte lassen sich direkt an ika-tools senden.'
+                    : 'Verbinde dein ika-tools-Konto, um Kampfberichte mit einem Klick hochzuladen.');
+                pane.find('.ike-ikt-connect').toggleClass('ike-primary', !st.token)
+                    .text(this.connecting ? 'Abbrechen' : st.token ? 'Trennen' : 'Mit ika-tools verbinden');
+            };
+            pane.find('.ike-ikt-connect').on('click', async () => {
+                if (this.connecting) {
+                    this.connecting = false;
+                    return;
+                }
+                if (this.get().token) {
+                    this.disconnect();
+                    msg('In diesem Browser getrennt.');
+                    render();
+                    return;
+                }
+                try {
+                    const p = this.connect((t) => { msg(t); render(); });
+                    render();
+                    const user = await p;
+                    msg('');
+                    render();
+                    pane.find('.ike-ikt-title').text('Verbunden als ' + user + ' ✓');
+                } catch (e) {
+                    msg(e.message);
+                    render();
+                }
+            });
+            render();
+        },
+    };
+
+    // ------------------------------------------------------------------
     // Start
     // ------------------------------------------------------------------
 
@@ -3339,10 +4018,12 @@ form.ike-route-hit { outline: 3px solid #e0a93a; outline-offset: 2px; background
         if (Settings.enabled('navigation')) run('navigation', () => Navigation.init());
         run('mobile', () => Mobile.init());
         if (Settings.enabled('reports')) run('reports', () => Reports.init());
+        if (Settings.enabled('reports')) setTimeout(() => IkaTools.flush().catch(() => null), 8000);
 
         // Insel und Weltkarte werden vom Spiel nachträglich (neu) gerendert:
         // bei jeder DOM-Änderung entprellt erneut anwenden.
         const appliers = [['ownAlly', () => OwnAlly.scan()]];
+        if (Settings.enabled('reports')) appliers.push(['combatExport', () => CombatExport.inject()]);
         if (Settings.enabled('intel')) appliers.push(['intel', () => Intel.scan()]);
         if (Settings.enabled('helper')) {
             appliers.push(['ports', () => Ports.scan()]);
