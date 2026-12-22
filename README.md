@@ -41,8 +41,8 @@ All data stays in your browser (`localStorage`). The script sends nothing to any
 ## Ikariam Pirate Runner
 
 - Starts the next raid as soon as your crew is back, as long as the pirate fortress window is open.
-- Plays a sound when a captcha appears and reminds you while it is open.
-- Shows a status box in the pirate fortress with an on/off switch.
+- Plays a sound when a captcha needs your input and reminds you while it is open. With 2Captcha enabled it stays silent unless solving fails.
+- Shows a status box in the pirate fortress with on/off switches for the automation and the sound.
 
 > **Note:** The Pirate Runner also contains an optional integration with the third-party service 2Captcha. It only becomes active once you enter your own API key; the requests then go to 2Captcha and are billed to your account there. Automating the game and answering its captchas automatically may violate the Ikariam terms of service. Use it at your own risk.
 
@@ -79,6 +79,6 @@ Beide Scripts sind noch in Entwicklung (0.x). Fehler und Wünsche gern als [Issu
 
 Alle Daten bleiben im Browser (`localStorage`), das Script schickt nichts an fremde Server.
 
-**Ikariam Pirate Runner** – startet die nächste Kaperfahrt, sobald die Crew zurück ist und das Fenster der Piratenfestung offen ist, meldet ein Captcha mit Ton und zeigt einen Statuskasten mit Ein/Aus-Schalter.
+**Ikariam Pirate Runner** – startet die nächste Kaperfahrt, sobald die Crew zurück ist und das Fenster der Piratenfestung offen ist, meldet mit Ton, wenn du ein Captcha selbst eingeben musst (mit 2Captcha also nur, wenn das Lösen scheitert), und zeigt einen Statuskasten mit Schaltern für Automatik und Ton.
 
 > **Hinweis:** Der Pirate Runner enthält außerdem eine optionale Anbindung an den Fremddienst 2Captcha. Sie wird erst aktiv, wenn du einen eigenen API-Key einträgst; die Anfragen gehen dann an 2Captcha und werden dort über dein Konto abgerechnet. Das Automatisieren des Spiels und das automatische Beantworten von Captchas kann gegen die Nutzungsbedingungen von Ikariam verstoßen. Nutzung auf eigenes Risiko.
