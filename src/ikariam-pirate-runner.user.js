@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Ikariam Pirate Runner
 // @namespace    https://github.com/dtvmedia/ika-scripts
-// @version      0.10.0
+// @version      0.11.0
 // @description  Startet in der offenen Piratenfestung automatisch die nächste Kaperfahrt. Verarbeitet Captchas sofort via 2Captcha und gibt/bestätigt sie nach 20-60s Verzögerung.
 // @author       Blackbird, Domi95
 // @homepageURL  https://github.com/dtvmedia/ika-scripts
@@ -22,10 +22,10 @@
 
     // ------------------ CONFIG AREA START -------------------
 
-    const CFG_WITH_SOUND = true;           // Ton, wenn ein Captcha erscheint
     const CFG_CHECK_MIN_SEC = 5;           // Minimales Prüfintervall
     const CFG_CHECK_MAX_SEC = 12;          // Maximales Prüfintervall
-    const CFG_REMIND_SEC = 30;             // Ton wiederholen, solange das Captcha offen ist
+    const CFG_REMIND_SEC = 30;             // Repeat the sound while the captcha needs manual input
+    const CFG_SOLVER_TIMEOUT_SEC = 150;    // Captcha still open after this time: treat 2Captcha as failed
     const CFG_2CAPTCHA_AUTO_SOLVE = true;  // Captcha sofort an 2Captcha senden, wenn Key gesetzt ist
     const CFG_SUBMIT_DELAY_MIN_SEC = 20;   // Minimale Wartezeit (Sek.) bis Eingabe & Bestätigen
     const CFG_SUBMIT_DELAY_MAX_SEC = 60;   // Maximale Wartezeit (Sek.) bis Eingabe & Bestätigen
@@ -35,6 +35,7 @@
     // ------------------ CONFIG AREA END -------------------
 
     const STORAGE_KEY = 'ikePiratesHelperActive';
+    const SOUND_STORAGE_KEY = 'ikePiratesHelperSound';
     const API_KEY_STORAGE = 'ike2CaptchaApiKey';
     const CAPTURE_SELECTOR = 'a.button.capture:not(.button_disabled)';
 
@@ -198,7 +199,9 @@
     class PiratesHelper {
         constructor() {
             this.active = localStorage.getItem(STORAGE_KEY) !== '0';
+            this.soundOn = localStorage.getItem(SOUND_STORAGE_KEY) !== '0';
             this.captchaSince = null;
+            this.solverFailed = false;
             this.lastBeep = 0;
             this.activeCaptchaKey = null;
             this.submitAt = null;
@@ -281,8 +284,14 @@
             );
         }
 
+        needsManualInput() {
+            if (!CFG_2CAPTCHA_AUTO_SOLVE || !getApiKey() || this.solverFailed) return true;
+            return this.captchaSince !== null && Date.now() - this.captchaSince >= CFG_SOLVER_TIMEOUT_SEC * 1000;
+        }
+
         resetCaptchaState() {
             this.captchaSince = null;
+            this.solverFailed = false;
             this.activeCaptchaKey = null;
             this.submitAt = null;
             this.solvingCaptchaKey = null;
@@ -294,6 +303,7 @@
         ensureCaptchaSession(captchaKey) {
             if (this.activeCaptchaKey !== captchaKey) {
                 this.activeCaptchaKey = captchaKey;
+                this.solverFailed = false;
                 const delaySec = randomInt(CFG_SUBMIT_DELAY_MIN_SEC, CFG_SUBMIT_DELAY_MAX_SEC);
                 this.submitAt = Date.now() + delaySec * 1000;
                 this.solvingCaptchaKey = null;
@@ -425,6 +435,7 @@
                         })
                         .catch((err) => {
                             if (this.activeCaptchaKey !== captchaKey) return;
+                            this.solverFailed = true;
                             this.solverStatusText = `2Captcha-Fehler: ${err?.message || err}`;
                             this.renderStatus();
                         });
@@ -444,6 +455,7 @@
 
                 this.submittedCaptchaKey = captchaKey;
                 const { filled, submitted } = this.fillAndSubmitCaptcha(this.solvedText);
+                this.solverFailed = !submitted;
                 if (!filled) {
                     this.solverStatusText = `2Captcha Lösung "${this.solvedText}" (Eingabefeld nicht gefunden)`;
                 } else if (submitted) {
@@ -453,6 +465,7 @@
                 }
                 this.renderStatus();
             } catch (err) {
+                this.solverFailed = true;
                 this.solverStatusText = `Workflow-Fehler: ${err?.message || err}`;
                 this.renderStatus();
             }
@@ -480,7 +493,7 @@
 
                 this.processCaptchaWorkflow();
 
-                if (CFG_WITH_SOUND && now - this.lastBeep >= CFG_REMIND_SEC * 1000) {
+                if (this.soundOn && this.needsManualInput() && now - this.lastBeep >= CFG_REMIND_SEC * 1000) {
                     this.lastBeep = now;
                     this.beep();
                 }
@@ -520,6 +533,7 @@
                         <span class="ike-pirate-text" style="flex: 1; min-width: 200px;"></span>
                         <input type="password" class="ike-2captcha-key" placeholder="2Captcha API-Key" style="width: 150px; padding: 2px 6px;">
                         <a href="#" class="button ike-2captcha-save" style="margin: 0; padding: 2px 8px;">Key speichern</a>
+                        <a href="#" class="button ike-pirate-sound" style="margin: 0; padding: 2px 8px;" title="Ton, wenn du ein Captcha selbst eingeben musst"></a>
                         <a href="#" class="button ike-pirate-toggle" style="margin: 0;"></a>
                         <div class="ike-2captcha-status" style="width: 100%; font-size: 12px; color: #5a3a16;"></div>
                     </div>
@@ -535,12 +549,24 @@
                         this.solverStatusText = 'Kein Key eingegeben – API-Key wurde geleert.';
                     } else {
                         setApiKey(rawVal);
+                        this.captchaSince = null;
+                        this.solverFailed = false;
                         this.solvingCaptchaKey = null;
                         this.submittedCaptchaKey = null;
                         this.solverStatusText = '2Captcha API-Key gespeichert.';
                     }
                     this.renderStatus();
                     if (getApiKey()) this.processCaptchaWorkflow();
+                    return false;
+                });
+
+                bar.find('.ike-pirate-sound').on('click', (e) => {
+                    e.preventDefault();
+
+                    this.soundOn = !this.soundOn;
+                    localStorage.setItem(SOUND_STORAGE_KEY, this.soundOn ? '1' : '0');
+
+                    this.renderStatus();
                     return false;
                 });
 
@@ -584,6 +610,12 @@
             const infoText = this.solverStatusText || (getApiKey() ? '2Captcha: Key aktiv' : '2Captcha: kein Key hinterlegt');
             if (solverLine.text() !== infoText) {
                 solverLine.text(infoText);
+            }
+
+            const soundText = this.soundOn ? 'Ton: an' : 'Ton: aus';
+            const soundToggle = bar.find('.ike-pirate-sound');
+            if (soundToggle.text() !== soundText) {
+                soundToggle.text(soundText);
             }
 
             const toggleText = this.active ? 'Ausschalten' : 'Einschalten';
